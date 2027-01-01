@@ -1,39 +1,324 @@
-.App {
-  text-align: center;
+:root {
+  font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
+  color: #302843;
+  --muted: #6b637a;
+  --violet: #6241bd;
+  --edge: #ded9e6;
+  --paper: #fffef9;
+  --serif: Georgia, "Times New Roman", serif;
 }
-
-.App-logo {
-  background-color: grey;
-  opacity: 50%;
-  height: 40vmin;
-  pointer-events: none;
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: radial-gradient(#ddd7e5 0.8px, transparent 1px) 0 0 / 18px 18px, #f6f4f9;
 }
-
-.App-logo {
-  animation: App-logo-spin infinite 20s linear;
-}
-
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
+button, input, textarea { color: inherit; font: inherit; background: transparent; border: 0; min-width: 0 }
+button, .primary, .actions, .brand, .save, .toolbar, .tools, .palette, .strip, .tabs, footer, .alt, .notice {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 8px;
+}
+button, .primary {
   justify-content: center;
-  font-size: calc(10px + 2vmin);
+  font-size: .9rem;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 0 12px;
+  min-height: 40px;
+  cursor: pointer;
+}
+button:disabled { opacity: .4; cursor: default }
+button:hover:not(:disabled) { background: #ede8fa }
+button:active:not(:disabled) { transform: translateY(1px) }
+:focus-visible { outline: 3px solid #7754d2; outline-offset: 3px }
+.primary, .secondary {
+  border: 1px solid var(--edge);
+  padding-inline: 16px;
+  background: white;
+  box-shadow: 0 2px 2px #21133409;
+}
+.primary { color: white; background: var(--violet); border-color: #5634b3; box-shadow: 0 3px 0 #452793 }
+.primary:hover:not(:disabled), .choose:hover:not(:disabled) .primary { background: #512eab }
+small, footer, .save { color: var(--muted); font-size: .83rem; font-weight: 400 }
+h1, p { margin: 0; overflow-wrap: anywhere }
+svg { flex: none }
+header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px clamp(18px, 4vw, 72px);
+  background: white;
+  border-bottom: 1px solid var(--edge);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.brand { margin-right: auto; font: bold 1.45rem var(--serif); letter-spacing: -.04em; white-space: nowrap }
+.brand span {
+  display: grid;
+  place-items: center;
   color: white;
+  width: 38px;
+  height: 38px;
+  background: var(--violet);
+  border-radius: 13px 13px 13px 4px;
+  transform: rotate(-6deg);
+}
+.save { gap: 5px }
+.save svg { color: #347353 }
+.notice { margin: 10px auto; justify-content: center; background: #ffecd8; color: #7b3a12; border-radius: 10px; padding: 6px 12px }
+.notice button { text-decoration: underline }
+main { width: min(100% - 48px, 996px); margin: auto; padding-bottom: 18px }
+.identity { text-align: center; padding: clamp(14px, 3vh, 32px) 0 18px }
+.identity input { border-radius: 5px; field-sizing: content; max-width: 90%; text-align: center; padding: 2px 8px }
+.identity input:hover, .identity input:focus { background: white }
+.identity > input { border-bottom: 1px dashed #bfb4d5; font: bold clamp(2rem, 4vw, 2.65rem)/1.2 var(--serif); letter-spacing: -.04em; min-width: 7em }
+.identity input::placeholder { color: inherit; opacity: 1 }
+.identity label { display: block; color: var(--muted) }
+.identity label input { padding: 0 2px; border-bottom: 1px dashed #aaa0bc; min-width: 5em }
+.toolbar { min-height: 50px; margin-bottom: 9px; gap: 18px }
+.toolbar h1 { font-size: 1.05rem; margin-right: auto }
+.toolbar h1 small { font-size: .93rem }
+.Lilac { --tint: #e8defb; --ink: #67469e }
+.Peach { --tint: #ffd8cb; --ink: #92422e }
+.Butter { --tint: #ffe9a9; --ink: #805516 }
+.Mint { --tint: #c8ebdc; --ink: #236853 }
+.Sky { --tint: #cde6ff; --ink: #275d98 }
+.palette button {
+  padding: 0;
+  width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--ink);
+  border: 1px solid #39234530;
+}
+.palette button:hover:not(:disabled) { background: var(--tint); box-shadow: 0 0 0 2px var(--ink) }
+.palette [aria-pressed=true] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--ink) }
+.tools { gap: 2px; border-left: 1px solid #cec7da; padding-left: 10px }
+.tool { width: 40px; padding: 0 }
+.tool[aria-label="Delete page"]:hover:not(:disabled) { background: #ffe1dd; color: #9a2415 }
+
+/* The two leaves share a binding and a stack of paper edges. */
+.spread, .cover {
+  position: relative;
+  display: flex;
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: 0 2px #cdc5d6, 0 5px white, 0 6px #c9c0d1, 0 9px white,
+              0 10px #c8bfd2, 0 13px #685588, 0 22px 30px -8px #38235c32;
+}
+.spread::after {
+  content: "";
+  position: absolute;
+  inset: 0 47%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #3819520a 35%, #34224330 49%, #fff9 52%, #34224313 56%, transparent);
+}
+.reverse { flex-direction: row-reverse }
+.art, .paper { flex: 0 0 50%; min-width: 0; position: relative; display: grid; place-items: center; padding: 24px }
+.art { background: var(--tint); color: var(--ink); border-radius: 14px 0 0 14px }
+.reverse .art { border-radius: 0 14px 14px 0 }
+.editor .spread { height: clamp(340px, 47vh, 500px) }
+.choose {
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  gap: 13px;
+  border: 2px dashed color-mix(in srgb, var(--ink) 38%, transparent);
+  border-radius: 10px;
+  color: var(--ink);
+}
+.choose:hover:not(:disabled) { background: #ffffff30; border-color: var(--ink) }
+.print-icon {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 84px;
+  padding-bottom: 8px;
+  background: white;
+  border-radius: 6px;
+  transform: rotate(-9deg);
+  box-shadow: 0 4px 10px #42275e20, 9px 5px 0 -1px #ffffff9c;
+  margin-bottom: 12px;
+}
+.art img { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; border-radius: inherit }
+.image-tools { position: absolute; display: flex; bottom: 14px; gap: 6px; color: #302843 }
+.image-tools button { background: white; box-shadow: 0 2px 7px #30284333 }
+.paper { padding: 52px 5% 60px }
+.editor .paper::before {
+  position: absolute;
+  content: "";
+  background: #e76d5c;
+  right: 10%;
+  top: -3px;
+  width: 27px;
+  height: 45px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+}
+.reverse .paper::before { left: 10%; right: auto }
+textarea {
+  resize: none;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  border-radius: 6px;
+  font: clamp(1.3rem, 2vw, 1.65rem)/1.55 var(--serif);
+}
+textarea::placeholder { color: #796f83; font-style: italic }
+textarea:hover, textarea:focus { background: #f8f6f377 }
+.folio { display: flex; align-items: center; gap: 10px; position: absolute; bottom: 20px; font: italic 1.1rem var(--serif) }
+.folio::before, .folio::after { content: ""; width: 28px; height: 1px; background: #cbc5c0 }
+#count { position: absolute; bottom: 20px; right: 8%; font-variant-numeric: tabular-nums }
+.alt { margin-top: 28px; font-size: .9rem }
+.alt input { background: white; flex: 1; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--edge) }
+.strip {
+  margin-top: 36px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--edge);
+  gap: 18px;
+}
+.alt + .strip { margin-top: 14px }
+.strip strong { font-size: .95rem }
+.strip small { display: block }
+.strip > button { margin-left: auto; white-space: nowrap; color: var(--violet); background: #f6f2ff }
+.tabs { position: relative; overflow-x: auto; padding: 5px; gap: 6px }
+.tabs button { flex-direction: column; padding: 5px 7px; gap: 2px; font-size: .75rem; border: 2px solid transparent }
+.tabs [aria-current] { background: #f5f1ff; color: var(--violet); border-color: var(--violet) }
+.mini { display: flex; width: 54px; height: 32px; border: 1px solid #d2cbde; border-radius: 3px; overflow: hidden }
+.mini span { flex: 1; background: var(--paper); display: grid; place-items: center }
+.mini span:first-child { background: var(--tint); color: var(--ink) }
+.mini i { width: 16px; height: 1px; background: #897c93; box-shadow: 0 4px #897c93, 0 -4px #897c93 }
+footer { margin-top: 6px; justify-content: space-between }
+footer button { font-size: .83rem }
+
+.print-only { display: none }
+.reader article { margin: 38px 0; min-height: 420px }
+.cover { background: var(--tint); flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 30px; text-align: center }
+.cover h1 { font: bold clamp(2rem, 5vw, 3.4rem)/1.1 var(--serif); max-width: 100% }
+.cover img { object-fit: contain; width: 90%; height: 240px }
+.reader p { max-width: 100%; white-space: pre-wrap; tab-size: 2; font: 1.55rem/1.45 var(--serif) }
+.reader .paper { grid-template-columns: minmax(0, 1fr) }
+.reader .compact { font-size: 1.23rem }
+
+@media screen and (max-width: 760px) {
+  header { flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; position: static }
+  .save { order: 2; width: 100% }
+  .actions > button { padding-inline: 12px }
+  .toolbar { gap: 12px; flex-wrap: wrap }
+  .tools { padding-left: 0; border: 0 }
+  .tools button span { display: none }
+  main { width: calc(100% - 32px) }
+  .art { padding: 12px }
+  .paper { padding-inline: 5% }
+  .strip { gap: 6px; padding: 8px }
+  .strip strong { display: none }
+}
+@media screen and (max-width: 580px) {
+  header { justify-content: space-between }
+  .brand { font-size: 1.15rem; margin: 0 }
+  .brand span { width: 32px; height: 32px }
+  .save { width: auto; font-size: .75rem }
+  .actions { width: 100%; order: 3 }
+  .actions > button { flex: 1 }
+  .identity { padding-bottom: 12px }
+  .identity > input { max-width: 100%; font-size: 1.7rem }
+  .toolbar { gap: 6px }
+  .toolbar h1 { width: 100%; text-align: center }
+  .palette { gap: 6px }
+  .palette button { width: 24px; min-height: 24px }
+  .tools { margin-left: auto; gap: 0 }
+  .tools button { width: 34px; padding: 0 }
+  .spread { flex-direction: column }
+  .spread.reverse { flex-direction: column-reverse }
+  .editor .spread { height: auto }
+  .toolbar { justify-content: center }
+  .tools { max-width: 100% }
+  .art, .reverse .art { flex: auto; height: 220px; border-radius: 14px 14px 0 0 }
+  .reverse .art { border-radius: 0 0 14px 14px }
+  .spread::after { display: none }
+  .print-icon { width: 60px; height: 62px; padding-bottom: 4px; margin-bottom: 5px }
+  .paper { flex: auto; min-height: 210px; padding: 28px 20px 52px }
+  .editor .paper::before { width: 18px; height: 30px }
+  textarea { height: 160px }
+  .alt { flex-direction: column; align-items: stretch }
+  footer { flex-wrap: wrap; gap: 0 }
+  .reader article { min-height: auto }
+  .reader p { font-size: 1.25rem }
+}
+@page { size: landscape; margin: 12mm }
+@media print {
+  body { background: white; color: black }
+  header, .editor, .notice, .spread::after { display: none }
+  main { width: 100%; padding: 0 }
+  .reader { display: block }
+  .reader article {
+    height: 174mm;
+    min-height: 0;
+    margin: 0;
+    box-shadow: none;
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+  .reader article + article { break-before: page }
+  .paper { padding: 8mm 9mm 14mm }
+  .reader p { font-size: 15pt; line-height: 1.3 }
+  .reader .compact { font-size: 10.5pt }
+  .cover { padding: 4mm; gap: 4mm }
+  .cover h1 { font-size: 24pt }
+  .cover img { height: 86mm }
+  .cover p { font-size: 14pt }
 }
 
-.App-link {
-  color: #61dafb;
+.blank-art { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; width: 100%; height: 100% }
+.blank-options { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 16px }
+.blank-options small { color: inherit }
+dialog { border: 0; padding: 23px; color: #302843; border-radius: 20px; max-width: 96vw; max-height: 94dvh }
+dialog::backdrop { background: #2116399e }
+dialog h2 { margin: 0; font: bold clamp(1.4rem, 3vw, 1.8rem)/1.15 var(--serif) }
+dialog p { margin: 14px 0; color: var(--muted); font-size: .92rem }
+dialog p[role=alert] { color: #923920 }
+dialog p[role=status] { font-weight: 600; color: #236853; margin-bottom: 0 }
+.files { width: 490px }
+.files hr { border: 0; border-bottom: 1px solid var(--edge); margin-block: 20px }
+.sketch { width: min(930px, 95vw) }
+.sketch-head, .sketch-foot, .file-actions, .brushes > div { display: flex; align-items: center; gap: 7px; flex-wrap: wrap }
+.sketch-head { justify-content: space-between; margin-bottom: 12px }
+.sketch-foot { margin-top: 14px }
+.sketch-foot .primary { margin-left: auto }
+.kit { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 230px; gap: 24px }
+.artboard { position: relative; width: 100%; max-width: 82dvh; margin: auto }
+.artboard canvas { display: block; width: 100%; height: auto; background: var(--tint); border-radius: 12px; touch-action: none; cursor: crosshair }
+.target { width: 16px; height: 16px; border-radius: 50%; border: 2px solid black; outline: 2px solid white;
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none }
+.brushes > div { margin-top: 12px; gap: 6px }
+.brushes button { padding-inline: 10px; border: 1px solid var(--edge) }
+.brushes button[aria-pressed=true] { border-color: var(--violet); background: #eae4ff; box-shadow: inset 0 0 0 1px var(--violet) }
+.brushes button:has(span) { padding: 4px; border-radius: 24px }
+.brushes button span { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #31233242 }
+.brushes p { font-size: .86rem }
+@media screen and (max-width:940px) {
+  header { flex-wrap: wrap; gap: 10px }
 }
-
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
+@media screen and (max-width:710px) {
+  .kit { grid-template-columns: 100%; gap: 0 }
+  .artboard { max-width: 50dvh }
+  dialog { padding: 16px }
+  .brushes button { padding-inline: 7px; font-size: .86rem }
+  .brushes button span { width: 23px; height: 23px }
+  .brushes button:has(span) { min-height: 33px }
+}
+@media screen and (max-width:580px) {
+  .actions { gap: 5px }
+  .actions > button { padding-inline: 6px; white-space: nowrap; font-size: .83rem }
+  .actions > button:first-child { flex: 0.7 }
+  .editor .art { height: 267px }
+  .blank-art { gap: 6px }
+  .image-tools button { padding-inline: 8px }
+}
+@media screen and (max-width:380px) {
+  .actions > button svg, .image-tools button:not(.tool) svg { display: none }
+  .sketch-foot button { padding-inline: 7px }
 }
