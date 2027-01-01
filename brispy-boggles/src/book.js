@@ -3,6 +3,8 @@ export const LIMIT = {
   file: 8 * 1024 * 1024, pixels: 16_000_000, edge: 1200, image: 1024 * 1024,
 }
 
+export const imageTypes = ['image/webp', 'image/png', 'image/jpeg']
+
 export const colors = ['Lilac', 'Peach', 'Butter', 'Mint', 'Sky']
 
 function blankPage() {
@@ -45,8 +47,8 @@ export function validBook(book) {
   return field(book, 'title') && field(book, 'author') &&
     Array.isArray(book.pages) && book.pages.length > 0 && book.pages.length <= LIMIT.pages &&
     book.pages.every(p => field(p, 'text') && fitsLines(p.text) && field(p, 'alt') &&
-      /^[a-f0-9-]{36}$/.test(p.id) && typeof p.right === 'boolean' && colors.includes(p.color) &&
-      (p.image === null || (p.image instanceof Blob && p.image.type === 'image/webp' &&
+      typeof p.id === 'string' && /^[a-f0-9-]{36}$/.test(p.id) && typeof p.right === 'boolean' && colors.includes(p.color) &&
+      (p.image === null || (p.image instanceof Blob && imageTypes.includes(p.image.type) &&
         p.image.size > 0 && p.image.size <= LIMIT.image))) &&
     new Set(book.pages.map(p => p.id)).size === book.pages.length
 }

@@ -41,13 +41,20 @@ export async function prepareImage(file) {
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
     canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.85))
-    if (!blob || blob.type !== 'image/webp' || blob.size > LIMIT.image) {
-      throw new Error('Could not fit this picture into 1 MB. Try a simpler image or another browser.')
-    }
-    return blob
+    return await encodePicture(canvas, file.type === 'image/jpeg')
   } finally {
     bitmap.close()
     canvas.width = canvas.height = 0
   }
+}
+
+export async function encodePicture(canvas, photo = false) {
+  const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, 0.85))
+  // Some browsers return PNG when no WebP encoder is available.
+  let blob = await encode('image/webp')
+  if (photo && blob?.type === 'image/png') blob = await encode('image/jpeg')
+  if (!blob || blob.size === 0 || blob.size > LIMIT.image) {
+    throw new Error('Could not fit this picture into 1 MB. Try a simpler image.')
+  }
+  return blob
 }

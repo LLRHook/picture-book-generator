@@ -3,6 +3,8 @@ import { LIMIT, colors, editPage, fitsLines, insertPage, movePage, newBook, remo
 import { prepareImage } from './image.js'
 import { useDraft } from './useDraft.js'
 import { Picture, Reader } from './Reader.jsx'
+import { Files } from './Files.jsx'
+import Sketch from './Sketch.jsx'
 import Icon from './Icon.jsx'
 
 function Tool({ name, label, ...props }) {
@@ -17,9 +19,9 @@ function SaveStatus({ status, retry }) {
     </span>
   }
   return <div className="notice" role="alert">
-    {status === 'Unavailable' && 'Cannot open local storage. This session will not be saved. Print before closing.'}
-    {status === 'Conflict' && 'Another tab changed this draft. Print your edits before reloading.'}
-    {status === 'Failed' && <>Could not save. Print a copy or free up space. <button onClick={retry}>Retry</button></>}
+    {status === 'Unavailable' && 'Cannot open local storage. This session will not be saved. Use Files before closing.'}
+    {status === 'Conflict' && 'Another tab changed this draft. Save an editable copy before reloading.'}
+    {status === 'Failed' && <>Could not save. Use Files for a backup or free up space. <button onClick={retry}>Retry</button></>}
   </div>
 }
 
@@ -52,7 +54,7 @@ function PageStrip({ book, index, select, add, busy }) {
   </nav>
 }
 
-function Illustration({ page, attach, busy, change }) {
+function Illustration({ page, attach, busy, change, draw }) {
   const input = useRef()
   return <div className={'art ' + page.color}>
     <input hidden ref={input} type="file" accept="image/jpeg,image/png" aria-label="Choose picture"
@@ -67,15 +69,21 @@ function Illustration({ page, attach, busy, change }) {
         <button disabled={busy} onClick={() => input.current.click()}>
           <Icon name="picture" />{busy ? 'Preparing…' : 'Replace'}
         </button>
+        <button disabled={busy} onClick={draw}><Icon name="pencil" size={16} />Draw</button>
         <Tool name="close" label="Remove illustration" disabled={busy}
           onClick={() => change({ image: null, alt: '' })} />
       </div>
     </> :
-      <button className="choose" aria-label="Add illustration" aria-describedby="image-limits" disabled={busy} onClick={() => input.current.click()}>
-        <span className="print-icon"><Icon name="picture" size={44} /></span>
-        <span className="primary"><Icon name="plus" />{busy ? 'Preparing…' : 'Add illustration'}</span>
-        <small id="image-limits">JPG or PNG · Up to 8 MB</small>
-      </button>}
+      <div className="blank-art">
+        <button className="choose" aria-label="Add illustration" aria-describedby="image-limits" disabled={busy} onClick={() => input.current.click()}>
+          <span className="print-icon"><Icon name="picture" size={44} /></span>
+          <span className="primary"><Icon name="plus" />{busy ? 'Preparing…' : 'Add illustration'}</span>
+        </button>
+        <div className="blank-options">
+          <small id="image-limits">JPG or PNG · Up to 8 MB</small>
+          <button className="secondary draw" onClick={draw} disabled={busy}><Icon name="pencil" size={16} />Draw a picture</button>
+        </div>
+      </div>}
   </div>
 }
 
@@ -84,6 +92,7 @@ export default function App() {
   const [index, setIndex] = useState(0)
   const [preview, setPreview] = useState(false)
   const [message, setMessage] = useState('')
+  const [sketch, setSketch] = useState(false)
   const [busy, setBusy] = useState(false)
   const latest = useRef(book)
   latest.current = book
@@ -130,6 +139,12 @@ export default function App() {
       <div className="brand"><span><Icon name="book" size={24} /></span> Brispy Boggles</div>
       <SaveStatus status={status} retry={retry} />
       <div className="actions">
+        <Files book={book} busy={busy} setBusy={setBusy} replace={next => {
+          update(next)
+          select(0)
+          setPreview(false)
+          window.scrollTo(0, 0)
+        }} />
         <button className="secondary" aria-pressed={preview}
           onClick={() => { setPreview(!preview); window.scrollTo(0, 0) }}>
           <Icon name={preview ? 'pencil' : 'eye'} />{preview ? 'Edit book' : 'Preview'}
@@ -174,7 +189,7 @@ export default function App() {
           </div>
         </div>
         <div className={'spread ' + (page.right ? 'reverse' : '')}>
-          <Illustration page={page} attach={attach} busy={busy} change={change} />
+          <Illustration page={page} attach={attach} busy={busy} change={change} draw={() => setSketch(true)} />
           <div className="paper">
             <textarea key={page.id} aria-label="Story text" aria-describedby="count" dir="auto"
               placeholder="Once upon a time…" maxLength={LIMIT.text} value={page.text}
@@ -192,6 +207,11 @@ export default function App() {
           <input maxLength={LIMIT.alt} value={page.alt} placeholder="Describe this picture for screen readers"
             onChange={e => change({ alt: e.target.value })} />
         </label>}
+        {sketch && <Sketch page={page} close={() => setSketch(false)} apply={image => {
+          change({ image })
+          setMessage('')
+          setSketch(false)
+        }} />}
         <PageStrip book={book} index={index} select={select} busy={busy}
           add={() => { update(insertPage(book, index)); select(index + 1) }} />
         <footer>

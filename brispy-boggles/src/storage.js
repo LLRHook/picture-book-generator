@@ -33,6 +33,15 @@ export async function openDraft() {
     tx.onabort = () => reject(tx.error)
   })
   const meta = initial.get('book')
+  let buffered = false
+  function readImage(id) {
+    const value = initial.get(id)
+    if (value instanceof Blob) return value
+    if (!(value?.bytes instanceof ArrayBuffer) || value.bytes.byteLength > LIMIT.image ||
+        typeof value.type !== 'string') throw new Error('Unreadable picture')
+    buffered = true
+    return new Blob([value.bytes], { type: value.type })
+  }
   let saved = newBook()
   if (initial.size) {
     if (meta?.version !== 1 || !Number.isSafeInteger(meta.revision) ||
@@ -42,14 +51,14 @@ export async function openDraft() {
       throw new Error('Unreadable draft')
     }
     saved = { title: meta.title, author: meta.author, pages: meta.pages.map(p => ({
-      ...p, image: p.image ? initial.get(p.id) : null,
+      ...p, image: p.image ? readImage(p.id) : null,
     })) }
     if (!validBook(saved)) throw new Error('Unreadable draft')
   }
   initial.clear()
   let revision = meta?.revision ?? 0
 
-  function save(book) {
+  function commit(book, changes) {
     return new Promise((resolve, reject) => {
       const tx = db.transaction('draft', 'readwrite')
       const store = tx.objectStore('draft')
@@ -61,7 +70,7 @@ export async function openDraft() {
           tx.abort()
           return
         }
-        for (const [key, image] of imageChanges(saved, book)) {
+        for (const [key, image] of changes) {
           if (image) store.put(image, key)
           else store.delete(key)
         }
@@ -77,6 +86,32 @@ export async function openDraft() {
       }
       tx.onabort = () => reject(conflict ? new Error('Conflict') : tx.error)
     })
+  }
+  async function write(book) {
+    const changes = imageChanges(saved, book)
+    if (!buffered) {
+      try {
+        return await commit(book, changes)
+      } catch (error) {
+        // Some local WebKit pages can store bytes but cannot persist Blobs.
+        // Only retry a failed image transaction, never a stale revision.
+        if (error?.name !== 'UnknownError' || ![...changes.values()].some(Boolean)) throw error
+        buffered = true
+      }
+    }
+    // Await byte conversion before starting the transaction. Metadata-only
+    // edits continue to leave every picture untouched.
+    for (const [key, image] of changes) {
+      if (image) changes.set(key, { type: image.type, bytes: await image.arrayBuffer() })
+    }
+    return commit(book, changes)
+  }
+
+  let tail = Promise.resolve()
+  function save(book) {
+    const current = tail.then(() => write(book))
+    tail = current.catch(() => {})
+    return current
   }
   return { book: saved, save }
 }

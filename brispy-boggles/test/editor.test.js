@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readdir, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { LIMIT } from '../src/book.js'
@@ -213,6 +213,61 @@ test('offline production editor', { timeout: 60000 }, async t => {
     await saved()
     assert.equal(await story.inputValue(), 'New draft')
     await second.close()
+  })
+
+  await t.test('draw, reuse images, export and reopen an editable backup', async () => {
+    const download = async command => {
+      const [file] = await Promise.all([page.waitForEvent('download'), button(command).click()])
+      return readFile(await file.path())
+    }
+    const open = async bytes => field('Choose editable book').setInputFiles({
+      name: 'test.bbk', mimeType: 'application/octet-stream', buffer: bytes,
+    })
+    await button('Files').click()
+    page.once('dialog', d => d.accept())
+    await button('Try an example story').click()
+    await page.locator('.editor img').waitFor()
+    await saved()
+    assert.equal(await page.evaluate(() => new Set([...document.images].map(i => i.src)).size), 3)
+    await button('Draw').click()
+    await button('Sun').click()
+    const canvas = page.locator('.artboard canvas')
+    await canvas.focus()
+    await canvas.press('ArrowLeft')
+    await canvas.press('Space')
+    await button('Undo').click()
+    assert.ok(await button('Use picture').isDisabled())
+    await button('Redo').click()
+    await button('Use picture').click()
+    await page.locator('dialog.sketch').waitFor({ state: 'hidden' })
+    await story.fill('<b>Words</b> & pictures')
+    await saved()
+    await button('Files').click()
+    const editable = await download('Save editable book')
+    assert.equal(editable.slice(0, 4).toString(), 'BBK1')
+    const reader = (await download('Make reading copy')).toString()
+    assert.ok(reader.includes('&lt;b&gt;Words&lt;/b&gt; &amp; pictures'))
+    assert.ok(!reader.includes('<script'))
+    await open(editable.subarray(0, -1))
+    await page.locator('.files [role=alert]').waitFor()
+    assert.equal(await story.inputValue(), '<b>Words</b> & pictures')
+    await button('Close').click()
+    await story.fill('An edit')
+    await button('Files').click()
+    page.once('dialog', d => d.dismiss())
+    await open(editable)
+    await page.getByText('Current book kept.').waitFor()
+    assert.equal(await story.inputValue(), 'An edit')
+    page.once('dialog', d => d.accept())
+    await open(editable)
+    await page.locator('.files').waitFor({ state: 'hidden' })
+    await saved()
+    await page.reload()
+    await saved()
+    assert.equal(await story.inputValue(), '<b>Words</b> & pictures')
+    await button('Files').click()
+    assert.deepEqual(await download('Save editable book'), editable)
+    await button('Close').click()
   })
 
   await t.test('blocked storage keeps editing available, with an explicit warning', async () => {
