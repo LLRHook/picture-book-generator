@@ -1,70 +1,43 @@
-# Cooking up a React App
+# Brispy Boggles
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A local picture book editor for pairing your own words with pictures from your device. Start with a blank book, arrange the pages and print a landscape PDF. The app uses React and Vite. There is no account, image service, remote media or analytics.
 
-## Available Scripts
+## Run locally
 
-In the project directory, you can run:
+Use Node 24 and npm. From the repository root, run
 
-### `npm start`
+```sh
+cd brispy-boggles
+npm ci
+npm start
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Open the localhost URL printed by Vite. Keep using the same browser, profile, hostname and port to return to your draft. A build preview on another port has separate storage.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Make a book
 
-### `npm test`
+1. Click **Untitled book** and **Your name** to edit the cover. It uses the first page's background and picture.
+2. Write in the story area. Choose **Add illustration** to select a local JPEG or PNG. An empty illustration area leaves room to draw by hand. Add a description for screen readers.
+3. Pick a background or swap the picture and text. **Add page** inserts after the current page. Select a numbered thumbnail and use the arrows to move it.
+4. Choose **Preview** to read the whole book. **Print book** opens the browser print dialog. Use landscape Letter or A4, turn off browser headers and footers, and select a printer or Save as PDF. The cover and each illustrated spread get a separate sheet.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Drafts and limits
 
-### `npm run build`
+The editor saves one draft to IndexedDB after a short pause. Wait for **Saved in this browser** before closing. If a save fails, keep the tab open, print a copy and try **Retry**. If a different tab saved first, print any changes you want to keep before reloading. **New book** replaces the local draft after confirmation. Clearing site data or closing a private browsing session can erase it. A PDF is a reading copy and cannot be reopened as an editable draft.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- Up to 12 pages with 320 characters and 8 manual line breaks each.
+- One JPEG or PNG per page, up to 8 MiB and 16 megapixels, with neither side above 16,384 pixels. The editor checks file headers before decoding.
+- One picture is processed at a time. Each is scaled to a maximum edge of 1,200 pixels and re-encoded as WebP, capped at 1 MiB. A rejected replacement leaves the previous picture in place. Keep your originals for high-resolution printing.
+- The saved image payload is at most 12 MiB plus draft metadata and browser overhead. Text edits write only metadata. Removing an image or page deletes its stored picture in the same transaction.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Build and test
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Run inside `brispy-boggles`.
 
-### `npm run eject`
+| Command | What it checks |
+| --- | --- |
+| `npm test` | Page operations, limits, draft validation, image headers and image write counts |
+| `npm run build` | Production bundle in `dist/` |
+| `npm run test:browser` | Builds and exercises the editor with an installed Chrome in a temporary profile |
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+The browser suite uses `playwright-core` with a locally installed browser. Set `BOOK_BROWSER=msedge` for Edge. It fulfills requests from the build directory, rejects unexpected requests and uses synthetic solid-color images. It checks real editing, IndexedDB reload, retry and conflict handling, small screens and PDF pagination without starting a server. Set `BOOK_EVIDENCE` to an existing directory to retain screenshots and PDFs.
